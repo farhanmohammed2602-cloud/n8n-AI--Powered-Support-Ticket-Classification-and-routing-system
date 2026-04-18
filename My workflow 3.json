@@ -1,0 +1,296 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -112
+      ],
+      "id": "c43292ad-dcd9-4c72-b034-7c1fa5cc0f35",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "k546CtJo5qWKtWOp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new- Ticket",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -368,
+        -32
+      ],
+      "id": "d6dc88cb-3d96-4819-81e9-e6f699da7de5",
+      "name": "Webhook",
+      "webhookId": "eed872ef-f6d8-4df6-b207-2fa698a7036d"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert support triage AI. Analyze the following customer support ticket and classify it.\n    \nReturn ONLY a valid JSON object. Do not include markdown formatting or explanations.\n    \nSchema Requirements:\n- category: [\"Billing\", \"Technical\", \"Account\", \"General\"]\n- urgency: [\"Low\", \"Medium\", \"High\"]\n- sentiment: [\"Positive\", \"Neutral\", \"Negative\"]\n- confidence: A float between 0.0 and 1.0\n- keywords: An array of the 3 most important words\n\nTicket to Analyze:\nSubject: {{ $('Webhook').item.json.body.subject }}\nMessage: {{ $('Webhook').item.json.body.message }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -192,
+        64
+      ],
+      "id": "6fa7449d-6220-44bc-9ede-520d01c4ba15",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "k546CtJo5qWKtWOp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let data;\n\ntry {\n  // Get Gemini's text output\n  let rawText = $input.item.json.text || $input.item.json.message.content || \"\"; \n  \n  // Strip out any markdown formatting\n  let cleanText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();\n  \n  // Parse into a real object\n  data = JSON.parse(cleanText);\n} catch (e) {\n  // FALLBACK: If Gemini fails, default to General\n  data = {\n    category: \"General\",\n    urgency: \"Medium\",\n    sentiment: \"Neutral\",\n    confidence: 0.0,\n    keywords: [\"error\", \"fallback\"]\n  };\n}\n\n// Smart Priority Logic\nlet priority = \"Low\";\nif (data.urgency === \"High\" || data.sentiment === \"Negative\") {\n  priority = \"High\";\n} else if (data.urgency === \"Medium\") {\n  priority = \"Medium\";\n}\n\n// Final clean output\nreturn {\n  json: {\n    category: data.category,\n    urgency: data.urgency,\n    sentiment: data.sentiment,\n    confidence: data.confidence,\n    keywords: data.keywords.join(\", \"),\n    priority: priority\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        -64
+      ],
+      "id": "811b7fb8-b976-414a-a8f3-88d327687c60",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "367c371b-c8fe-43ce-a60d-c8bf085152b4"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        208
+      ],
+      "id": "80d3aa7c-23b5-48d6-8d2b-fb15f4e3118b",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "db0d06ce-36e2-4f74-b6e1-cbb86b245d2b"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        144
+      ],
+      "id": "1a06fb92-b222-4576-9c69-bfb50e258f4a",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        64
+      ],
+      "id": "62573200-1c06-4712-8630-a353c46d3824",
+      "name": "Wait",
+      "webhookId": "3a2769ab-66ec-43c1-b1a0-b46ae770d8eb"
+    },
+    {
+      "parameters": {
+        "fromEmail": "farhanmohammed1120@gmail.com",
+        "toEmail": "abdulsamishaik16@gmail",
+        "subject": "=Ticket Received: Your {{ $json.category }} Support Request",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        32
+      ],
+      "id": "9cb47df2-9512-4f3b-9c50-a037ffb830f8",
+      "name": "Send an Email",
+      "webhookId": "0cf42e24-4ea5-4063-91cb-31b0cf864e06",
+      "credentials": {
+        "smtp": {
+          "id": "IoRFHRlWKyqQgcLJ",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "subject": "i cant able to make payment ",
+          "message": "the provided qr is not workinn."
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0c1cdab3-5609-4f4d-b8e0-d4230ee38ea0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fe43436a132017c19974907ca6ad411db2a309c306c90d207531afc0818d6a14"
+  },
+  "id": "RRA8FnVAkMfvFbc6",
+  "tags": []
+}
